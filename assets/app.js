@@ -835,13 +835,14 @@
     (() => { const pe = $("#ktPrice"), ae = $("#ktAmt"), se = $("#ktShare"), le = $("#ktLead"), qe = $("#ktPpi"); if (!pe) return;
       let K = null, volt = "345", rng = 0, busy = false;   // 기본 전체 (사용자 지정 2026-11-17)
       const ORDER = ["HD현대일렉트릭", "효성중공업", "LS일렉트릭", "일진전기", "엘에스파워솔루션", "원광산전"];
-      const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "기타": "#a2845e" };
+      const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "동우일렉트릭": "#5856d6", "동남": "#ffcc00", "기타": "#a2845e" };
       const FAIL = "유찰"; const NT = "진행 중 공고";   // 범례에서 (추정가) 뺌 (사용자 지정 2026-11-20)
       const rank = v => { const i = ORDER.indexOf(v); return i < 0 ? 99 : i; };
       const cutYm = () => { if (!rng) return "2003-01";   /* 2002년은 자료가 적어 2003년부터 (사용자 지정 2026-12-16) */ const t = new Date(); return `${t.getFullYear() - rng}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
       const axisT = (extra = {}) => Object.assign({ type: "time", axisLine: { lineStyle: { color: "#d2d2d7" } }, axisTick: { show: false }, splitLine: { show: false },
         axisLabel: { color: "#86868b", fontSize: 11, hideOverlap: true, formatter: v => { const d = new Date(v); return `${d.getFullYear()}.${d.getMonth() + 1}`; } } }, extra);
-      const VL = v => v === "154v" ? "154kV 식물유" : v === "all" ? "154·345·765kV 합산" : v + "kV";   // 154kV 식물성 절연유는 따로 (사용자 요청 2026-12-16)
+      const VL = v => v === "154v" ? "154kV 식물유" : v === "all" ? "154·345·765kV 합산" : v === "allcb" ? "변압기+차단기 합산" : v + "kV";
+      const VT = v => v === "allcb" ? VL(v) : VL(v) + " 변압기";   // 제목에 괄호 설명 넣지 않음 (사용자 지정 2026-12-16)   // 154kV 식물성 절연유는 따로 (사용자 요청 2026-12-16)
       const drawPrice = () => { if (!K || !pe._chart) return; const P = K.price[volt], cut = cutYm(); if (!P) { pe._chart.clear(); return; }
         const pts = P.points.filter(p => p.d >= cut);
         const vendors = [...new Set(pts.filter(p => p.v !== FAIL).map(p => p.v))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
@@ -865,7 +866,7 @@
       };
       const drawShare = () => { if (!K || !se._chart) return; const S = K.share[volt]; if (!S) { se._chart.clear(); return; }
         const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0);
-        $("#ktShareTitle").textContent = `${VL(volt)} 변압기 시장 점유율 (연간, 계약금액 기준)`;
+        $("#ktShareTitle").textContent = `${VT(volt)} 시장 점유율`;
         const yrs = idx.map(i => S.years[i]);
         const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 28, data: idx.map(i => S.pct[i][k] || null),
             itemStyle: { color: c === "기타" ? "#d2d2d7" : (VC[c] || PAL[k % PAL.length]) }, emphasis: { focus: "series" } }))
@@ -876,7 +877,7 @@
       // 업체별 수주금액 (2026-12-16 사용자 요청): 연간 계약금액 누적 막대, 맨 위 = 합계
       const drawAmt = () => { if (!K || !ae._chart) return; const S = K.share[volt]; if (!S || !S.amt) { ae._chart.clear(); return; }
         const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0), yrs = idx.map(i => S.years[i]);
-        $("#ktAmtTitle").textContent = `${VL(volt)} 변압기 업체별 수주금액 (연간 계약금액, 억원, VAT 제외)`;
+        $("#ktAmtTitle").textContent = `${VT(volt)} 업체별 수주금액`;
         const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 44, data: idx.map(i => S.amt[i][k] || null),
             itemStyle: { color: c === "기타" ? "#d2d2d7" : (VC[c] || PAL[k % PAL.length]) }, emphasis: { focus: "series" } })).filter(sr => sr.data.some(v => v));
         const names = series.map(s => s.name), top = tightAxis(Math.max(...idx.map(i => S.total[i])) * 1.06);
@@ -899,8 +900,11 @@
           { name: "미국 변압기 PPI", vals: g("미국 PPI"), color: "#ff375f", bold: true }].map(s => Object.assign(s, { vals: trimEnd(s.vals.slice(s0)) }));
         const o = lineOption(Q.dates.slice(s0), ser, { unit: "(2013 = 100)", endLabel: true, dec: 1 });
         qe._chart.setOption(o, true); };
-      const drawAll = () => { const all = volt === "all"; pe.closest(".chart-card").style.display = all ? "none" : ""; $("#ktAmtCard").style.marginTop = all ? "0" : "20px";   // 대당 단가는 전압마다 1대 크기가 달라 합산에서 숨김
-        if (!all) { if (pe._chart) pe._chart.resize(); drawPrice(); } drawAmt(); drawShare(); drawLead(); drawPpi();
+      const drawAll = () => { const cb = volt === "allcb", all = cb || volt === "all", lc = le.closest(".chart-card"); pe.closest(".chart-card").style.display = all ? "none" : ""; $("#ktAmtCard").style.marginTop = all ? "0" : "20px";   // 대당 단가는 전압마다 1대 크기가 달라 합산에서 숨김
+        // 차단기 포함 합산은 수주금액·점유율만 (리드타임·PPI 는 변압기 자료)
+        lc.style.display = qe.closest(".chart-card").style.display = cb ? "none" : ""; lc.parentElement.style.gridTemplateColumns = cb ? "minmax(0,1fr)" : "";
+        [pe, se, le, qe].forEach(e => { if (e._chart && e.clientWidth) e._chart.resize(); });
+        if (!all) drawPrice(); drawAmt(); drawShare(); if (!cb) { drawLead(); drawPpi(); }
         /* 아래 설명 문구 없음 (사용자 지정 2026-11-17) */};
       const load = () => { if (K || busy) return; busy = true;
         fetch("assets/kr_tr.json?v=" + Date.now().toString().slice(0, -5)).then(r => r.json()).then(j => { K = j; drawAll(); })
