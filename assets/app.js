@@ -838,7 +838,7 @@
       const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "기타": "#a2845e" };
       const FAIL = "유찰"; const NT = "진행 중 공고";   // 범례에서 (추정가) 뺌 (사용자 지정 2026-11-20)
       const rank = v => { const i = ORDER.indexOf(v); return i < 0 ? 99 : i; };
-      const cutYm = () => { if (!rng) return "0000-00"; const t = new Date(); return `${t.getFullYear() - rng}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
+      const cutYm = () => { if (!rng) return "2003-01";   /* 2002년은 자료가 적어 2003년부터 (사용자 지정 2026-12-16) */ const t = new Date(); return `${t.getFullYear() - rng}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
       const axisT = (extra = {}) => Object.assign({ type: "time", axisLine: { lineStyle: { color: "#d2d2d7" } }, axisTick: { show: false }, splitLine: { show: false },
         axisLabel: { color: "#86868b", fontSize: 11, hideOverlap: true, formatter: v => { const d = new Date(v); return `${d.getFullYear()}.${d.getMonth() + 1}`; } } }, extra);
       const VL = v => v === "154v" ? "154kV 식물유" : v === "all" ? "154·345·765kV 합산" : v + "kV";   // 154kV 식물성 절연유는 따로 (사용자 요청 2026-12-16)
@@ -864,7 +864,7 @@
           "765": "765kV 666.7MVA 단상 변압기만 (대당 = 단상 1대). 평균 계약 단가는 직전 36개월." }[volt];
       };
       const drawShare = () => { if (!K || !se._chart) return; const S = K.share[volt]; if (!S) { se._chart.clear(); return; }
-        const y0 = rng ? new Date().getFullYear() - rng + 1 : 0, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0);
+        const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0);
         $("#ktShareTitle").textContent = `${VL(volt)} 변압기 시장 점유율 (연간, 계약금액 기준)`;
         const yrs = idx.map(i => S.years[i]);
         const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 28, data: idx.map(i => S.pct[i][k] || null),
@@ -875,7 +875,7 @@
           legend: Object.assign(base().legend, { type: "scroll", right: 0 }), xAxis: xCat(yrs), yAxis: yVal({ name: "(%)", min: 0, max: 100, interval: 25 }), series }), true); };
       // 업체별 수주금액 (2026-12-16 사용자 요청): 연간 계약금액 누적 막대, 맨 위 = 합계
       const drawAmt = () => { if (!K || !ae._chart) return; const S = K.share[volt]; if (!S || !S.amt) { ae._chart.clear(); return; }
-        const y0 = rng ? new Date().getFullYear() - rng + 1 : 0, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0), yrs = idx.map(i => S.years[i]);
+        const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0), yrs = idx.map(i => S.years[i]);
         $("#ktAmtTitle").textContent = `${VL(volt)} 변압기 업체별 수주금액 (연간 계약금액, 억원, VAT 제외)`;
         const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 44, data: idx.map(i => S.amt[i][k] || null),
             itemStyle: { color: c === "기타" ? "#d2d2d7" : (VC[c] || PAL[k % PAL.length]) }, emphasis: { focus: "series" } })).filter(sr => sr.data.some(v => v));
