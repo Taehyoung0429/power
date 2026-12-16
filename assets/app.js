@@ -911,7 +911,7 @@
           .catch(() => { pe.innerHTML = '<p class="note" style="padding:40px 0;text-align:center">데이터를 읽지 못했습니다</p>'; }); };
       lazy(pe, () => { load(); drawPrice(); }); lazy(ae, () => { load(); drawAmt(); }); lazy(se, () => drawShare()); lazy(le, () => drawLead()); lazy(qe, () => drawPpi());
       seg($("#ktVolt"), v => { volt = v; drawAll(); });
-      seg($("#ktRng"), v => { rng = +v; drawAll(); }); })();
+      })();
     // 데이터는 탭을 열 때 assets/eia_price.json 에서 (ERCOT·PJM 은 주 묶음 근사)
     (() => { const el = $("#elChart"), ey = $("#elYoy"), area = $("#elArea"), picksBox = $("#elPicks"); if (!el) return;
       let E = null, mode = "cmp", one = "US", sec = "ALL", per = "m", rng = 5, picks = ["US", "PJM", "ERCOT"], busy = false;   // 처음엔 미국 전체·PJM·ERCOT (사용자 지정)
