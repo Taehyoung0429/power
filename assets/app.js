@@ -841,10 +841,11 @@
       const cutYm = () => { if (!rng) return "0000-00"; const t = new Date(); return `${t.getFullYear() - rng}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
       const axisT = (extra = {}) => Object.assign({ type: "time", axisLine: { lineStyle: { color: "#d2d2d7" } }, axisTick: { show: false }, splitLine: { show: false },
         axisLabel: { color: "#86868b", fontSize: 11, hideOverlap: true, formatter: v => { const d = new Date(v); return `${d.getFullYear()}.${d.getMonth() + 1}`; } } }, extra);
-      const drawPrice = () => { if (!K || !pe._chart) return; const P = K.price[volt], cut = cutYm();
+      const VL = v => v === "154v" ? "154kV 식물유" : v + "kV";   // 154kV 식물성 절연유는 따로 (사용자 요청 2026-12-16)
+      const drawPrice = () => { if (!K || !pe._chart) return; const P = K.price[volt], cut = cutYm(); if (!P) { pe._chart.clear(); return; }
         const pts = P.points.filter(p => p.d >= cut);
         const vendors = [...new Set(pts.filter(p => p.v !== FAIL).map(p => p.v))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-        $("#ktPriceTitle").textContent = `${volt}kV 변압기 대당 계약 단가 (억원, VAT 제외)`;
+        $("#ktPriceTitle").textContent = `${VL(volt)} 변압기 대당 계약 단가 (억원, VAT 제외)`;
         const tip = p => { const x = p.data[2]; if (!x) return `${String(p.data[0]).slice(0, 7)} 평균 계약 단가 <b>${fmt(p.data[1], 1)}억원</b>`;
           return `<b>${x.v}</b> · ${x.d}<br>${x.n}<br>대당 <b>${fmt(x.p, 1)}억원</b>` + (x.q ? ` · ${fmt(x.q, 0)}대` : "") + (x.mva ? ` · ${fmt(x.mva, 1)}MVA` : "") + (x.amt ? ` · 합계 ${fmt(x.amt, 1)}억원` : ""); };
         const series = vendors.map(v => ({ name: v, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === v).map(p => [p.d, p.p, p]),
@@ -859,12 +860,12 @@
         pe._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: tip }),
           legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.concat([{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }, { name: NT, icon: "emptyCircle" }, "평균 계약 단가"]) }),
           xAxis: axisT(), yAxis: yVal(Object.assign({ name: "(억원/대)", min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
-        $("#ktPriceNote").textContent = { "154": "154kV 일반 유입 전력용 60MVA급만 (가스절연·소용량 제외).", "345": "345kV 166.7MVA 단상 단권변압기만 (대당 = 단상 1대).",
+        $("#ktPriceNote").textContent = { "154": "154kV 일반 유입 전력용 60MVA급만 (식물유·가스절연·소용량 제외).", "154v": "154kV 식물유(식물성 절연유) 60MVA급만.", "345": "345kV 166.7MVA 단상 단권변압기만 (대당 = 단상 1대).",
           "765": "765kV 666.7MVA 단상 변압기만 (대당 = 단상 1대). 평균 계약 단가는 직전 36개월." }[volt];
       };
       const drawShare = () => { if (!K || !se._chart) return; const S = K.share[volt]; if (!S) { se._chart.clear(); return; }
         const y0 = rng ? new Date().getFullYear() - rng + 1 : 0, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0);
-        $("#ktShareTitle").textContent = `${volt}kV 변압기 시장 점유율 (연간, 계약금액 기준)`;
+        $("#ktShareTitle").textContent = `${VL(volt)} 변압기 시장 점유율 (연간, 계약금액 기준)`;
         const yrs = idx.map(i => S.years[i]);
         const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 28, data: idx.map(i => S.pct[i][k] || null),
             itemStyle: { color: c === "기타" ? "#d2d2d7" : (VC[c] || PAL[k % PAL.length]) }, emphasis: { focus: "series" } }))
@@ -874,7 +875,7 @@
           legend: Object.assign(base().legend, { type: "scroll", right: 0 }), xAxis: xCat(yrs), yAxis: yVal({ name: "(%)", min: 0, max: 100, interval: 25 }), series }), true); };
       const trimEnd = a => { let n = a.length; while (n && a[n - 1] == null) n--; return a.slice(0, n); };   // 끝의 빈 달을 빼야 끝 숫자 라벨 위치가 깨지지 않음
       const drawLead = () => { if (!K || !le._chart) return; const L = K.lead, cut = cutYm(), s0 = Math.max(0, L.dates.findIndex(d => d >= cut));
-        const pick = ["전체", volt + "kV"], ser = L.series.filter(s => pick.includes(s.name)).map(s => ({ name: s.name === "전체" ? "전체 (154·345·765kV)" : s.name, vals: trimEnd(s.vals.slice(s0)),
+        const pick = ["전체", VL(volt)], ser = L.series.filter(s => pick.includes(s.name)).map(s => ({ name: s.name === "전체" ? "전체 (154·345·765kV)" : s.name, vals: trimEnd(s.vals.slice(s0)),
           color: s.name === "전체" ? "#1d1d1f" : "#ff375f", bold: s.name !== "전체" }));
         const o = lineOption(L.dates.slice(s0), ser, { unit: "(개월)", endLabel: true, dec: 1 });
         o.yAxis.scale = false; o.yAxis.min = 0;
@@ -882,7 +883,7 @@
       const drawPpi = () => { if (!K || !qe._chart) return; const Q = K.ppi, cut = cutYm(), s0 = Math.max(0, Q.dates.findIndex(d => d >= cut)), g = n => (Q.series.find(s => s.name === n) || {}).vals || [];
         const ser = [{ name: "한국 (154·345·765kV 합성)", vals: g("한국 (납기 지난 분)"), color: "#1d1d1f", bold: true },
           { name: "한국 (납품 예정분)", vals: g("한국 (납품 예정분)"), color: "#1d1d1f", dash: true },
-          { name: `한국 ${volt}kV`, vals: g(`한국 ${volt}kV`), color: "#0071e3" },
+          { name: `한국 ${volt.slice(0, 3)}kV`, vals: g(`한국 ${volt.slice(0, 3)}kV`), color: "#0071e3" },
           { name: "미국 변압기 PPI", vals: g("미국 PPI"), color: "#ff375f", bold: true }].map(s => Object.assign(s, { vals: trimEnd(s.vals.slice(s0)) }));
         const o = lineOption(Q.dates.slice(s0), ser, { unit: "(2013 = 100)", endLabel: true, dec: 1 });
         qe._chart.setOption(o, true); };
