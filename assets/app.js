@@ -484,6 +484,7 @@
         else t.style.display = "none";
       });
       $$("#covTable tbody tr").forEach(r => r.style.display = v === "all" || r.dataset.sector === v ? "" : "none");
+      const cmp = $("#covCmp"); if (cmp) cmp.style.display = $$("#covTable tbody tr").some(r => r.style.display !== "none") ? "" : "none";   // 뉴스만 있는 섹터는 표 숨김
     });
     $$(".tile", grid).forEach(t => { const c = d.companies.find(x => x.code === t.dataset.code); if (c) spark($(".spark", t), c.spark, "#0071e3"); });
     $$("table.sortable").forEach(sortable);
