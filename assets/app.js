@@ -850,13 +850,14 @@
         // 겹친 점: 화면에서 2px 안에 겹친 계약·공고를 모두 보여줌 (사용자 요청 2026-12-17)
         const nts = (K.notice && K.notice[volt] || []).filter(p => p.d >= cut);
         const site = n => { const m = n.match(/\d+\s*(?:조|대|Bank|SET|EA|Tank)(?:\([^)]*\))?\s*[-–]\s*(.+)$/i); return (m ? m[1] : n).replace(/-?\d*\('?납기.*$/, "").trim(); };
+        const due = q => q.due ? `'${q.due.slice(2, 4)}.${+q.due.slice(5)}` : "";   // 납기 (사용자 요청 2026-12-17)
         const near = x => { const o = pe._chart.getOption().legend[0].selected || {}, px = q => pe._chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [q.d, q.p]), a = px(x);
           return pts.map(q => [q, q.v]).concat(nts.map(q => [q, NT])).filter(([q, k]) => { if (o[k] === false) return false; const b = px(q); return Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2; }); };
         const many = (x, L) => { const G = new Map(); L.forEach(([q, k]) => { const g = `${k}|${q.d}|${fmt(q.p, 1)}`; G.has(g) ? G.get(g).push(q) : G.set(g, [q]); });
           const gs = [...G].sort((a, b) => b[1].includes(x) - a[1].includes(x) || b[0].split("|")[1].localeCompare(a[0].split("|")[1])), show = gs.slice(0, 8), rest = gs.slice(8).reduce((s, g) => s + g[1].length, 0);
-          return show.map(([g, qs]) => { const [k, d, pr] = g.split("|"); return `<div style="max-width:300px;white-space:normal;word-break:keep-all;margin-bottom:4px"><b>${k}</b> · ${d}<br>대당 <b>${pr}억원</b>${qs.length > 1 ? ` · ${qs.length}건` : ""}: ${qs.map(q => site(q.n) + (q.q > 1 ? ` ${fmt(q.q, 0)}대` : "")).join(", ")}</div>`; }).join("") + (rest ? `외 ${rest}건` : ""); };
+          return show.map(([g, qs]) => { const [k, d, pr] = g.split("|"); return `<div style="max-width:300px;white-space:normal;word-break:keep-all;margin-bottom:4px"><b>${k}</b> · ${d}<br>대당 <b>${pr}억원</b>${qs.length > 1 ? ` · ${qs.length}건` : ""}: ${qs.map(q => site(q.n) + (q.q > 1 ? ` ${fmt(q.q, 0)}대` : "") + (due(q) ? ` (납기 ${due(q)})` : "")).join(", ")}</div>`; }).join("") + (rest ? `외 ${rest}건` : ""); };
         const tip = p => { const x = p.data[2]; if (x) { const L = near(x); if (L.length > 1) return many(x, L); } if (!x) return `${String(p.data[0]).slice(0, 7)} 평균 계약 단가 <b>${fmt(p.data[1], 1)}억원</b>`;
-          return `<b>${x.v}</b> · ${x.d}<br>${x.n}<br>대당 <b>${fmt(x.p, 1)}억원</b>` + (x.q ? ` · ${fmt(x.q, 0)}대` : "") + (x.mva ? ` · ${fmt(x.mva, 1)}MVA` : "") + (x.amt ? ` · 합계 ${fmt(x.amt, 1)}억원` : ""); };
+          return `<b>${x.v}</b> · ${x.d}<br>${x.n}<br>대당 <b>${fmt(x.p, 1)}억원</b>` + (x.q ? ` · ${fmt(x.q, 0)}대` : "") + (x.mva ? ` · ${fmt(x.mva, 1)}MVA` : "") + (x.amt ? ` · 합계 ${fmt(x.amt, 1)}억원` : "") + (due(x) && !/납기/.test(x.n) ? ` · 납기 ${due(x)}` : ""); };
         const series = vendors.map(v => ({ name: v, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === v).map(p => [p.d, p.p, p]),
             itemStyle: { color: VC[v] || "#8e8e93", opacity: 0.85 }, emphasis: { focus: "series" } }))
           .concat([{ name: FAIL, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === FAIL).map(p => [p.d, p.p, p]),   // 유찰 = × 표시 (사용자 지정 2026-11-17)
