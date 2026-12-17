@@ -852,7 +852,7 @@
         const site = n => { const m = n.match(/\d+\s*(?:조|대|Bank|SET|EA|Tank)(?:\([^)]*\))?\s*[-–]\s*(.+)$/i); return (m ? m[1] : n).replace(/-?\d*\('?납기.*$/, "").trim(); };
         const due = q => q.due ? `'${q.due.slice(2, 4)}.${+q.due.slice(5)}` : "";   // 납기 (사용자 요청 2026-12-17)
         const near = x => { const o = pe._chart.getOption().legend[0].selected || {}, px = q => pe._chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [q.d, q.p]), a = px(x);
-          return pts.map(q => [q, q.v]).concat(nts.map(q => [q, NT])).filter(([q, k]) => { if (o[k] === false) return false; const b = px(q); return Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2; }); };
+          return pts.map(q => [q, q.v]).concat(nts.map(q => [q, NT])).filter(([q, k]) => { if (o[k] === false) return false; const b = px(q); if (k === x.v && q.d === x.d && fmt(q.p, 1) === fmt(x.p, 1)) return true; return Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2; }); };
         // 점 설명: 수주일 · 대당 · 총 수주금액 · 프로젝트별 대수·금액·납기 (사용자 요청 2026-12-17)
         const many = (x, L) => { const G = new Map(); L.forEach(([q, k]) => { const g = `${k}|${q.d}|${fmt(q.p, 1)}`; G.has(g) ? G.get(g).push(q) : G.set(g, [q]); });
           const gs = [...G].sort((a, b) => b[1].includes(x) - a[1].includes(x) || b[0].split("|")[1].localeCompare(a[0].split("|")[1])); let left = 16, rest = 0;
@@ -863,8 +863,13 @@
           return h + (rest ? `외 ${rest}건` : ""); };
         const tip = p => { const x = p.data[2]; if (!x) return `${String(p.data[0]).slice(0, 7)} 평균 계약 단가 <b>${fmt(p.data[1], 1)}억원</b>`;
           const L = near(x); return many(x, L.length ? L : [[x, p.seriesName]]); };
-        const series = vendors.map(v => ({ name: v, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === v).map(p => [p.d, p.p, p]),
-            itemStyle: { color: VC[v] || "#8e8e93", opacity: 0.85 }, emphasis: { focus: "series" } }))
+        // 같은 날·업체·단가 계약은 원 하나로, 넓이 = 총 수주금액 (사용자 요청 2026-12-17). 모든 전압이 같은 배율이라 서로 비교 가능
+        const K0 = pe.clientWidth < 600 ? 1.4 : 1.9, merged = v => { const G = new Map(); pts.filter(p => p.v === v).forEach(p => { const g = `${p.d}|${fmt(p.p, 1)}`; G.has(g) ? G.get(g).push(p) : G.set(g, [p]); });
+          return [...G.values()].map(qs => { const amt = qs.reduce((s, q) => s + (q.amt || 0), 0), n = qs.reduce((s, q) => s + (q.q || 0), 0); return [qs[0].d, n ? +(amt / n).toFixed(3) : qs[0].p, qs[0], amt]; }).sort((x, y) => y[3] - x[3]); };
+        // 작은 원이 큰 원 위에 오도록 금액대별로 층을 나눔 (안 그러면 큰 원에 가려 가리킬 수 없음)
+        const TIER = [[200, 1e9], [80, 200], [30, 80], [14, 30], [0, 14]];
+        const series = vendors.flatMap(v => { const M = merged(v); return TIER.map(([lo, hi], i) => ({ name: v, type: "scatter", z: 2 + i, symbolSize: d => K0 * Math.sqrt(d[3] || 0), data: M.filter(d => d[3] >= lo && d[3] < hi),
+            itemStyle: { color: VC[v] || "#8e8e93", opacity: 0.55, borderColor: "#fff", borderWidth: 0.5 } })); })
           .concat([{ name: FAIL, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === FAIL).map(p => [p.d, p.p, p]),   // 유찰 = × 표시 (사용자 지정 2026-11-17)
             symbol: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z", itemStyle: { color: "#8e8e93" }, emphasis: { focus: "series" } },
             { name: NT, type: "scatter", symbolSize: 6.5, data: (K.notice && K.notice[volt] || []).filter(p => p.d >= cut).map(p => [p.d, p.p, p]),   // 진행 중 공고 = 빈 동그라미 (사용자 지정 2026-11-20)
@@ -873,8 +878,8 @@
               lineStyle: { width: 2.5, color: "#1d1d1f" }, itemStyle: { color: "#1d1d1f" } }]);
         const top = tightAxis(Math.max(...pts.map(p => p.p), ...(K.notice && K.notice[volt] || []).filter(p => p.d >= cut).map(p => p.p), ...P.line.filter(r => r[0] >= cut).map(r => r[1])) * 1.03);
         pe._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: tip, confine: true }),
-          legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.concat([{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }, { name: NT, icon: "emptyCircle" }, "평균 계약 단가"]) }),
-          xAxis: axisT(), yAxis: yVal(Object.assign({ name: "(억원/대)", min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
+          legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.map(v => ({ name: v, itemStyle: { opacity: 1 } })).concat([{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }, { name: NT, icon: "emptyCircle" }, "평균 계약 단가"]) }),
+          xAxis: axisT({ max: v => v.max + (v.max - v.min) * 0.03 }), yAxis: yVal(Object.assign({ name: "(억원/대)", min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
         $("#ktPriceNote").textContent = { "154": "154kV 일반 유입 전력용 60MVA급만 (식물유·가스절연·소용량 제외).", "154v": "154kV 식물유(식물성 절연유) 60MVA급만.", "345": "345kV 166.7MVA 단상 단권변압기만 (대당 = 단상 1대).",
           "765": "765kV 666.7MVA 단상 변압기만 (대당 = 단상 1대). 평균 계약 단가는 직전 36개월." }[volt];
       };
