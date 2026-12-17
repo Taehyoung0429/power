@@ -907,8 +907,10 @@
       const COLS = { k: "#1d1d1f", r: "#ff375f", b: "#0071e3" };
       const lines = (el, T, defs, unit, zero) => { const cut = cutYm(), s0 = Math.max(0, T.dates.findIndex(d => d >= cut));
         const ser = defs.map(([n, lab, c, bold, dash]) => ({ name: lab, vals: trimEnd(((T.series.find(x => x.name === n) || {}).vals || []).slice(s0)), color: COLS[c], bold: !!bold, dash: !!dash })).filter(x => x.vals.some(v => v != null));
-        const o = lineOption(T.dates.slice(s0), ser, { unit, endLabel: true, dec: 1 }); if (zero) { o.yAxis.scale = false; o.yAxis.min = 0; } el._chart.setOption(o, true); };
-      const drawLead = () => { if (K && le._chart && P0().lead) lines(le, K.lead[grp], P0().lead, "(개월)", true); };
+        const o = lineOption(T.dates.slice(s0), ser, { unit, endLabel: true, dec: 1 }); if (zero) { o.yAxis.scale = false; o.yAxis.min = 0; }
+        o.series.forEach((sr, i) => { let run = 0, mx = 0, on = false; ser[i].vals.forEach(v => { if (v == null) run++; else { if (on) mx = Math.max(mx, run); on = true; run = 0; } }); if (mx >= 12) sr.connectNulls = false; });   // 1년 넘게 계약이 없으면 선을 끊음
+        el._chart.setOption(o, true); };
+      const drawLead = () => { if (K && le._chart && P0().lead) { $("#ktLeadTitle").textContent = P0().leadT || "리드타임 (계약 → 납기)"; lines(le, K.lead[grp], P0().lead, "(개월)", true); } };
       const drawPpi = () => { if (K && qe._chart && P0().ppi) { $("#ktPpiTitle").textContent = G().ppiTitle; lines(qe, K.ppi[grp], P0().ppi, "(2013 = 100)"); } };
       const card = e => e.closest(".chart-card");
       const drawAll = () => { if (!K) return; const D = P0(), hasP = !!(D.price && D.price.length), hasL = !!D.lead;   // 자료가 있는 카드만 보임 (합산은 1대 크기가 달라 단가 없음)
