@@ -836,7 +836,7 @@
       let K = null, grp = "tr", sub = "345", spec = 0, rng = 0, busy = false;   // grp = 대분류, sub = 전압·규격, spec = 같은 전압 안의 세부 규격
       const G = () => K.menu.find(m => m.id === grp), P0 = () => K.data[grp + "." + sub] || {}, PR = () => (P0().price || [])[spec];
       const ORDER = ["HD현대일렉트릭", "효성중공업", "LS일렉트릭", "일진전기", "엘에스파워솔루션", "원광산전"];
-      const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "동우일렉트릭": "#5856d6", "동남": "#ffcc00", "기타": "#a2845e" };
+      const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "동우일렉트릭": "#5856d6", "동남": "#ffcc00", "기타": "#a2845e", "LS전선": "#34c759", "대한전선": "#0071e3", "LG전자": "#a50034", "지투파워": "#64d2ff", "삼성SDI": "#1428a0", "솔라엣지테크놀로지스코리아": "#ffcc00", "LG화학": "#d6409f", "우진산전": "#7a9a01", "LG CNS": "#f5a3b5", "보성파워텍": "#30b0c7", "한양전기공업": "#bf5af2" };
       const FAIL = "유찰"; const NT = "진행 중 공고";   // 범례에서 (추정가) 뺌 (사용자 지정 2026-11-20)
       const rank = v => { const i = ORDER.indexOf(v); return i < 0 ? 99 : i; };
       const cutYm = () => { if (!rng) return "2003-01";   /* 2002년은 자료가 적어 2003년부터 (사용자 지정 2026-12-16) */ const t = new Date(); return `${t.getFullYear() - rng}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
@@ -877,7 +877,7 @@
               lineStyle: { width: 2.5, color: "#1d1d1f" }, itemStyle: { color: "#1d1d1f" } }]);
         const top = tightAxis(Math.max(...pts.map(p => p.p), ...nts.map(p => p.p), ...P.line.filter(r => r[0] >= cut).map(r => r[1])) * 1.03);
         pe._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: tip, confine: true }),
-          legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.map(v => ({ name: v, itemStyle: { opacity: 1 } })).concat([{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }, ...(nts.length ? [{ name: NT, icon: "emptyCircle" }] : []), P.avg]) }),
+          legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.map(v => ({ name: v, itemStyle: { opacity: 1 } })).concat([...(pts.some(p => p.v === FAIL) ? [{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }] : []), ...(nts.length ? [{ name: NT, icon: "emptyCircle" }] : []), P.avg]) }),
           xAxis: axisT({ max: v => v.max + (v.max - v.min) * 0.03 }), yAxis: yVal(Object.assign({ name: `(억원/${unit})`, min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
         $("#ktPriceNote").textContent = P.note || "";
       };
