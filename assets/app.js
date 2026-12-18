@@ -836,49 +836,50 @@
       let K = null, grp = "tr", sub = "345", spec = 0, rng = 0, busy = false;   // grp = 대분류, sub = 전압·규격, spec = 같은 전압 안의 세부 규격
       const G = () => K.menu.find(m => m.id === grp), P0 = () => K.data[grp + "." + sub] || {}, PR = () => (P0().price || [])[spec];
       const ORDER = ["HD현대일렉트릭", "효성중공업", "LS일렉트릭", "일진전기", "엘에스파워솔루션", "원광산전"];
-      const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "동우일렉트릭": "#5856d6", "동남": "#ffcc00", "기타": "#a2845e", "LS전선": "#ffcc00", "대한전선": "#5856d6", "제룡전기": "#8e6e53", "LS파워솔루션": "#30b0c7", "산일전기": "#bf5af2", "LG전자": "#a50034", "지투파워": "#64d2ff", "삼성SDI": "#1428a0", "솔라엣지테크놀로지스코리아": "#ffcc00", "LG화학": "#d6409f", "우진산전": "#7a9a01", "LG CNS": "#f5a3b5", "보성파워텍": "#30b0c7", "한양전기공업": "#bf5af2", "광명전기": "#30b0c7", "인텍전기전자": "#af52de", "선도전기": "#5856d6", "보은용사촌": "#7a9a01" };
+      const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "동우일렉트릭": "#5856d6", "동남": "#ffcc00", "기타": "#a2845e", "LS전선": "#ffcc00", "대한전선": "#5856d6", "제룡전기": "#8e6e53", "LS파워솔루션": "#30b0c7", "산일전기": "#bf5af2", "LG전자": "#a50034", "지투파워": "#64d2ff", "삼성SDI": "#1428a0", "솔라엣지테크놀로지스코리아": "#ffcc00", "LG화학": "#d6409f", "우진산전": "#7a9a01", "LG CNS": "#f5a3b5", "보성파워텍": "#30b0c7", "한양전기공업": "#bf5af2", "광명전기": "#30b0c7", "인텍전기전자": "#af52de", "선도전기": "#5856d6", "보은용사촌": "#7a9a01",
+        "한국전기공업협동조합": "#0071e3", "한국변압기사업협동조합": "#ff9f0a", "나주전력설비사업협동조합": "#34c759", "금강변압기": "#bf5af2", "풍산전기": "#ff375f", "더라이쳐스": "#5856d6", "유니언테크": "#a2845e", "선광하이텍": "#30b0c7", "한원전기공업": "#64d2ff", "한전케이디엔": "#d6409f" };   // 배전 변압기 업체 (2026-12-19)
       const FAIL = "유찰"; const NT = "진행 중 공고";   // 범례에서 (추정가) 뺌 (사용자 지정 2026-11-20)
       const rank = v => { const i = ORDER.indexOf(v); return i < 0 ? 99 : i; };
       const cutYm = () => { if (!rng) return "2003-01";   /* 2002년은 자료가 적어 2003년부터 (사용자 지정 2026-12-16) */ const t = new Date(); return `${t.getFullYear() - rng}-${String(t.getMonth() + 1).padStart(2, "0")}`; };
       const axisT = (extra = {}) => Object.assign({ type: "time", axisLine: { lineStyle: { color: "#d2d2d7" } }, axisTick: { show: false }, splitLine: { show: false },
         axisLabel: { color: "#86868b", fontSize: 11, hideOverlap: true, formatter: v => { const d = new Date(v); return `${d.getFullYear()}.${d.getMonth() + 1}`; } } }, extra);
-      const drawPrice = () => { if (!K || !pe._chart) return; const P = PR(), cut = cutYm(), unit = P0().unit || "대", dc = P0().dec || 1; if (!P) { pe._chart.clear(); return; }
+      const drawPrice = () => { if (!K || !pe._chart) return; const P = PR(), cut = cutYm(), unit = P0().unit || "대", dc = P0().dec ?? 1, WN = P0().won || "억원", WF = P0().won ? 1e4 : 1; if (!P) { pe._chart.clear(); return; }   // 배전 변압기는 만원 (2026-12-19)
         const pts = P.points.filter(p => p.d >= cut);
         const vendors = [...new Set(pts.filter(p => p.v !== FAIL).map(p => p.v))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-        $("#ktPriceTitle").textContent = `${P0().title} ${unit}당 계약 단가 (억원, VAT 제외)`;
+        $("#ktPriceTitle").textContent = `${P0().title} ${unit}당 계약 단가 (${WN}, VAT 제외)`;
         // 겹친 점: 화면에서 2px 안에 겹친 계약·공고를 모두 보여줌 (사용자 요청 2026-12-17)
         const nts = (P.notice || []).filter(p => p.d >= cut), qn = q => q == null ? "" : fmt(q, unit === "km" ? 1 : 0) + unit;
         const site = n => { const m = n.match(/\d+\s*(?:조|대|Bank|SET|EA|Tank)(?:\([^)]*\))?\s*[-–]\s*(.+)$/i); return (m ? m[1] : n).replace(/-?\d*\('?납기.*$/, "").trim(); };
         const due = q => q.due ? `'${q.due.slice(2, 4)}.${+q.due.slice(5)}` : "";   // 납기 (사용자 요청 2026-12-17)
-        const near = x => { const o = pe._chart.getOption().legend[0].selected || {}, px = q => pe._chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [q.d, q.p]), a = px(x);
-          return pts.map(q => [q, q.v]).concat(nts.map(q => [q, NT])).filter(([q, k]) => { if (o[k] === false) return false; const b = px(q); if (k === x.v && q.d === x.d && fmt(q.p, dc) === fmt(x.p, dc)) return true; return Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2; }); };
+        const near = x => { const o = pe._chart.getOption().legend[0].selected || {}, px = q => pe._chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [q.d, q.p * WF]), a = px(x);
+          return pts.map(q => [q, q.v]).concat(nts.map(q => [q, NT])).filter(([q, k]) => { if (o[k] === false) return false; const b = px(q); if (k === x.v && q.d === x.d && fmt(q.p * WF, dc) === fmt(x.p * WF, dc)) return true; return Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2; }); };
         // 점 설명: 수주일 · 대당 · 총 수주금액 · 프로젝트별 대수·금액·납기 (사용자 요청 2026-12-17)
-        const many = (x, L) => { const G = new Map(); L.forEach(([q, k]) => { const g = `${k}|${q.d}|${fmt(q.p, dc)}`; G.has(g) ? G.get(g).push(q) : G.set(g, [q]); });
+        const many = (x, L) => { const G = new Map(); L.forEach(([q, k]) => { const g = `${k}|${q.d}|${fmt(q.p * WF, dc)}`; G.has(g) ? G.get(g).push(q) : G.set(g, [q]); });
           const gs = [...G].sort((a, b) => b[1].includes(x) - a[1].includes(x) || b[0].split("|")[1].localeCompare(a[0].split("|")[1])); let left = 16, rest = 0;
           const h = gs.map(([g, qs]) => { const [k, d, pr] = g.split("|"), bid = k === FAIL || k === NT, sum = qs.reduce((s, q) => s + (q.amt || 0), 0), n = qs.reduce((s, q) => s + (q.q || 0), 0);
             const s = [...qs].sort((a, b) => (a.due || "9").localeCompare(b.due || "9")).slice(0, Math.max(left, 0)); rest += qs.length - s.length; left -= s.length; if (!s.length) return "";
-            return `<div style="margin-bottom:6px"><b>${k}</b> · ${bid ? "공고일" : "수주일"} ${d}<br>${unit}당 <b>${fmt(+qs[0].p, dc)}억원</b> · ${bid ? "총 추정금액" : "총 수주금액"} <b>${fmt(sum, 1)}억원</b> (${qn(n)})` +
+            return `<div style="margin-bottom:6px"><b>${k}</b> · ${bid ? "공고일" : "수주일"} ${d}<br>${unit}당 <b>${fmt(+qs[0].p * WF, dc)}${WN}</b> · ${bid ? "총 추정금액" : "총 수주금액"} <b>${fmt(sum, 1)}억원</b> (${qn(n)})` +
               `<table style="border-collapse:collapse;font-size:11px;line-height:1.45;margin-top:2px">` + s.map(q => `<tr><td style="padding:0 10px 0 0;white-space:normal;max-width:150px">${site(q.n)}</td><td style="padding:0 10px 0 0;text-align:right">${qn(q.q)}</td><td style="padding:0 10px 0 0;text-align:right">${fmt(q.amt, 1)}억</td><td>${due(q) ? "납기 " + due(q) : ""}</td></tr>`).join("") + `</table></div>`; }).join("");
           return h + (rest ? `외 ${rest}건` : ""); };
-        const tip = p => { const x = p.data[2]; if (!x) return `${String(p.data[0]).slice(0, 7)} ${P.avg} <b>${fmt(p.data[1], dc)}억원</b>`;
+        const tip = p => { const x = p.data[2]; if (!x) return `${String(p.data[0]).slice(0, 7)} ${P.avg} <b>${fmt(p.data[1], dc)}${WN}</b>`;
           const L = near(x); return many(x, L.length ? L : [[x, p.seriesName]]); };
         // 같은 날·업체·단가 계약은 원 하나로, 넓이 = 총 수주금액 (사용자 요청 2026-12-17). 모든 전압이 같은 배율이라 서로 비교 가능
-        const K0 = pe.clientWidth < 600 ? 1.4 : 1.9, merged = v => { const G = new Map(); pts.filter(p => p.v === v).forEach(p => { const g = `${p.d}|${fmt(p.p, dc)}`; G.has(g) ? G.get(g).push(p) : G.set(g, [p]); });
-          return [...G.values()].map(qs => { const amt = qs.reduce((s, q) => s + (q.amt || 0), 0), n = qs.reduce((s, q) => s + (q.q || 0), 0); return [qs[0].d, n ? +(amt / n).toFixed(3) : qs[0].p, qs[0], amt]; }).sort((x, y) => y[3] - x[3]); };
+        const K0 = pe.clientWidth < 600 ? 1.4 : 1.9, merged = v => { const G = new Map(); pts.filter(p => p.v === v).forEach(p => { const g = `${p.d}|${fmt(p.p * WF, dc)}`; G.has(g) ? G.get(g).push(p) : G.set(g, [p]); });
+          return [...G.values()].map(qs => { const amt = qs.reduce((s, q) => s + (q.amt || 0), 0), n = qs.reduce((s, q) => s + (q.q || 0), 0); return [qs[0].d, (n ? +(amt / n).toFixed(6) : qs[0].p) * WF, qs[0], amt]; }).sort((x, y) => y[3] - x[3]); };
         // 작은 원이 큰 원 위에 오도록 금액대별로 층을 나눔 (안 그러면 큰 원에 가려 가리킬 수 없음)
         const TIER = [[200, 1e9], [80, 200], [30, 80], [14, 30], [0, 14]];
         const series = vendors.flatMap(v => { const M = merged(v); return TIER.map(([lo, hi], i) => ({ name: v, type: "scatter", z: 2 + i, symbolSize: d => Math.max(5, K0 * Math.sqrt(d[3] || 0)), data: M.filter(d => d[3] >= lo && d[3] < hi),
             itemStyle: { color: VC[v] || "#8e8e93", opacity: 0.55, borderColor: "#fff", borderWidth: 0.5 } })); })
-          .concat([{ name: FAIL, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === FAIL).map(p => [p.d, p.p, p]),   // 유찰 = × 표시 (사용자 지정 2026-11-17)
+          .concat([{ name: FAIL, type: "scatter", symbolSize: 8, data: pts.filter(p => p.v === FAIL).map(p => [p.d, p.p * WF, p]),   // 유찰 = × 표시 (사용자 지정 2026-11-17)
             symbol: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z", itemStyle: { color: "#8e8e93" }, emphasis: { focus: "series" } },
-            { name: NT, type: "scatter", symbolSize: 6.5, data: nts.map(p => [p.d, p.p, p]),   // 진행 중 공고 = 빈 동그라미 (사용자 지정 2026-11-20)
+            { name: NT, type: "scatter", symbolSize: 6.5, data: nts.map(p => [p.d, p.p * WF, p]),   // 진행 중 공고 = 빈 동그라미 (사용자 지정 2026-11-20)
               symbol: "emptyCircle", itemStyle: { color: "#1d1d1f", borderWidth: 1.5 }, emphasis: { focus: "series" } },
-            { name: P.avg, type: "line", showSymbol: false, smooth: 0.15, z: 10, data: P.line.filter(r => r[0] >= cut).map(r => [r[0] + "-15", r[1]]),
+            { name: P.avg, type: "line", showSymbol: false, smooth: 0.15, z: 10, data: P.line.filter(r => r[0] >= cut).map(r => [r[0] + "-15", r[1] == null ? null : r[1] * WF]),
               lineStyle: { width: 2.5, color: "#1d1d1f" }, itemStyle: { color: "#1d1d1f" } }]);
-        const top = tightAxis(Math.max(...pts.map(p => p.p), ...nts.map(p => p.p), ...P.line.filter(r => r[0] >= cut).map(r => r[1])) * 1.03);
+        const top = tightAxis(Math.max(...pts.map(p => p.p), ...nts.map(p => p.p), ...P.line.filter(r => r[0] >= cut).map(r => r[1])) * WF * 1.03);
         pe._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: tip, confine: true }),
           legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.map(v => ({ name: v, itemStyle: { opacity: 1 } })).concat([...(pts.some(p => p.v === FAIL) ? [{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }] : []), ...(nts.length ? [{ name: NT, icon: "emptyCircle" }] : []), P.avg]) }),
-          xAxis: axisT({ max: v => v.max + (v.max - v.min) * 0.03 }), yAxis: yVal(Object.assign({ name: `(억원/${unit})`, min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
+          xAxis: axisT({ max: v => v.max + (v.max - v.min) * 0.03 }), yAxis: yVal(Object.assign({ name: `(${WN}/${unit})`, min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
         $("#ktPriceNote").textContent = P.note || "";
       };
       const drawShare = () => { if (!K || !se._chart) return; const S = P0().share; if (!S) { se._chart.clear(); return; }
