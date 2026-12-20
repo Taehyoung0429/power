@@ -523,7 +523,7 @@
         let last = L.length; if (key === "orders") { last = L.findIndex(x => x > cur); if (last < 0) last = L.length; }   // 수주는 지금까지만
         const LL = L.slice(0, last); rows = rows.map(r => ({ p: r.p, v: r.v.slice(0, last) }));
         const tot = LL.map((_, i) => rows.reduce((a, r) => a + (r.v[i] || 0), 0));
-        const fut = i => LL[i] > cur;
+        const fut = i => key === "sales" ? LL[i] >= cur : LL[i] > cur;   // 매출은 끝나지 않은 지금 분기·연도도 예상 (2026-12-20 사용자 지적)
         const series = rows.map(r => ({ name: r.p, type: "bar", stack: "s", barMaxWidth: 34, emphasis: { focus: "series" },
           data: r.v.map((v, i) => ({ value: v || null, itemStyle: { color: KC[r.p] || "#8e8e93", opacity: fut(i) ? .45 : 1 } })) }));
         if (el.clientWidth / LL.length > 26) series.push({ name: "합계", type: "bar", stack: "s", silent: true, data: LL.map(() => 0), itemStyle: { color: "transparent" }, tooltip: { show: false },
