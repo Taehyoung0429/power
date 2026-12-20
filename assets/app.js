@@ -509,6 +509,38 @@
       const sg = $("#finSeg"); if (sg) $$("button", sg).forEach(b => b.classList.toggle("on", b.dataset.v === mode));
       seg(sg, v => { mode = v; draw(); });
       draw();
+    }
+    // 국내 전력망 수주 및 매출 (2026-12-20 사용자 요청): 한전 계약 제품별 누적 막대. 분기는 2019년부터, 지금 이후 기간은 흐리게
+    const kg = d.krgrid;
+    if (kg) {
+      const KC = { "변압기": "#0071e3", "차단기": "#ff9f0a", "25.8kV 개폐장치": "#34c759", "초고압 케이블": "#5e5ce6", "분로리액터": "#bf5af2",
+                   "STATCOM": "#ff375f", "ESS": "#64d2ff", "HVDC 변환설비": "#a2845e", "배전 변압기": "#30b0c7" };
+      let km = "y";
+      const now = new Date(), nowQ = `${now.getFullYear()}.${Math.floor(now.getMonth() / 3) + 1}Q`, nowY = String(now.getFullYear());
+      const opt = (el, key) => { const D = kg[km]; let s0 = km === "q" ? D.periods.findIndex(x => x >= "2019") : 0; if (s0 < 0) s0 = 0;
+        const L = D.periods.slice(s0), cur = km === "q" ? nowQ : nowY;
+        let rows = D.prods.map((p, k) => ({ p, v: D[key][k].slice(s0) })).filter(r => r.v.some(x => x));
+        let last = L.length; if (key === "orders") { last = L.findIndex(x => x > cur); if (last < 0) last = L.length; }   // 수주는 지금까지만
+        const LL = L.slice(0, last); rows = rows.map(r => ({ p: r.p, v: r.v.slice(0, last) }));
+        const tot = LL.map((_, i) => rows.reduce((a, r) => a + (r.v[i] || 0), 0));
+        const fut = i => LL[i] > cur;
+        const series = rows.map(r => ({ name: r.p, type: "bar", stack: "s", barMaxWidth: 34, emphasis: { focus: "series" },
+          data: r.v.map((v, i) => ({ value: v || null, itemStyle: { color: KC[r.p] || "#8e8e93", opacity: fut(i) ? .45 : 1 } })) }));
+        if (el.clientWidth / LL.length > 26) series.push({ name: "합계", type: "bar", stack: "s", silent: true, data: LL.map(() => 0), itemStyle: { color: "transparent" }, tooltip: { show: false },
+          label: { show: true, position: "top", color: "#1d1d1f", fontSize: 10, formatter: p => tot[p.dataIndex] ? fmt(tot[p.dataIndex], 0) : "" } });
+        const fi = LL.findIndex((x, i) => fut(i));
+        if (series[0] && fi >= 0) series[0].markArea = { silent: true, itemStyle: { color: "rgba(0,113,227,.04)" }, label: { show: true, position: "insideTop", color: "#86868b", fontSize: 11, formatter: "예상" },
+          data: [[{ xAxis: LL[fi] }, { xAxis: LL[LL.length - 1] }]] };
+        return base({ legend: Object.assign(base().legend, { type: "scroll", data: rows.map(r => r.p) }),
+          tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" }, formatter: ps => { const i = ps[0].dataIndex;
+            return `<b>${LL[i]}</b> · 합계 ${fmt(tot[i], 0)}억원<br>` + ps.filter(p => p.value).map(p => `${p.marker}${p.seriesName} <b>${fmt(p.value, 0)}억원</b>`).join("<br>"); } }),
+          xAxis: xCat(LL), yAxis: yVal({ name: "(억원)", min: 0 }), series }); };
+      const kdraw = () => [["#chKgOrd", "orders"], ["#chKgSales", "sales"]].forEach(([id, key]) => { const el = $(id); if (!el) return;
+        lazy(el, c => c.setOption(opt(el, key), true)); if (el._chart) el._chart.setOption(opt(el, key), true); });
+      seg($("#kgSeg"), v => { km = v; kdraw(); });
+      kdraw();
+    }
+    if (fin) {
       // 12MF PER·PBR 밴드 (valband.py): 회색 배수선 + 주황 주가
       const bd = d.band;
       // 두 밴드 차트 Y축 최대값을 같게 (사용자 지정 2026-10-13): 두 그림의 선·주가 중 최대값을 보기 좋게 올림
