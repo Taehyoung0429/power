@@ -524,7 +524,7 @@
         const LL = L.slice(0, last); rows = rows.map(r => ({ p: r.p, v: r.v.slice(0, last) }));
         const tot = LL.map((_, i) => rows.reduce((a, r) => a + (r.v[i] || 0), 0));
         const fut = i => key === "sales" ? LL[i] >= cur : LL[i] > cur;   // 매출은 끝나지 않은 지금 분기·연도도 예상 (2026-12-20 사용자 지적)
-        const series = rows.map(r => ({ name: r.p, type: "bar", stack: "s", barMaxWidth: 34, emphasis: { focus: "series" },
+        const series = rows.map(r => ({ name: r.p, type: "bar", stack: "s", barMaxWidth: 34, emphasis: { focus: "series" }, itemStyle: { color: KC[r.p] || "#8e8e93" },   // 범례 색도 제품 색으로 (2026-12-20 사용자 지적)
           data: r.v.map((v, i) => ({ value: v || null, itemStyle: { color: KC[r.p] || "#8e8e93", opacity: fut(i) ? .45 : 1 } })) }));
         if (el.clientWidth / LL.length > 26) series.push({ name: "합계", type: "bar", stack: "s", silent: true, data: LL.map(() => 0), itemStyle: { color: "transparent" }, tooltip: { show: false },
           label: { show: true, position: "top", color: "#1d1d1f", fontSize: 10, formatter: p => tot[p.dataIndex] ? fmt(tot[p.dataIndex], 0) : "" } });
