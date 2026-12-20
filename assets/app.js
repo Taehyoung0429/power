@@ -514,7 +514,7 @@
     const kg = d.krgrid;
     if (kg) {
       const KC = { "변압기": "#0071e3", "차단기": "#ff9f0a", "25.8kV 개폐장치": "#34c759", "초고압 케이블": "#5e5ce6", "분로리액터": "#bf5af2",
-                   "STATCOM": "#ff375f", "ESS": "#64d2ff", "HVDC 변환설비": "#a2845e", "배전 변압기": "#30b0c7", "발전소 변압기": "#ffd60a" };
+                   "STATCOM": "#ff375f", "ESS": "#64d2ff", "HVDC 변환설비": "#a2845e", "배전 변압기": "#30b0c7", "발전소 변압기": "#ffd60a", "가공송전선": "#1d1d1f", "배전 케이블·전선": "#636366", "전선 부속·기타": "#c7c7cc" };
       let km = "y";
       const now = new Date(), nowQ = `${now.getFullYear()}.${Math.floor(now.getMonth() / 3) + 1}Q`, nowY = String(now.getFullYear());
       const opt = (el, key) => { const D = kg[km]; let s0 = km === "q" ? D.periods.findIndex(x => x >= "2019") : 0; if (s0 < 0) s0 = 0;
