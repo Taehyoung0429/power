@@ -881,11 +881,14 @@
         axisLabel: { color: "#86868b", fontSize: 11, hideOverlap: true, formatter: v => { const d = new Date(v); return `${d.getFullYear()}.${d.getMonth() + 1}`; } } }, extra);
       const drawPrice = () => { if (!K || !pe._chart) return; const P = PR(), cut = cutYm(), unit = P0().unit || "대", dc = P0().dec ?? 1, WN = P0().won || "억원", WF = P0().won ? 1e4 : 1; if (!P) { pe._chart.clear(); return; }   // 배전 변압기는 만원 (2026-12-19)
         // 납품 기준 (2026-12-21 사용자 요청): 점을 납기 달로 옮기고 중앙값도 납기 기준 직전 12개월로 다시 계산. 실제 납기가 있는 계약만 (추정 납기는 뺌), 유찰·진행 중 공고는 숨김
-        const DB = basis === "d", AVG = DB ? "납품 단가 중앙값 (12개월)" : P.avg;
-        const pts = DB ? P.points.filter(p => p.due && p.v !== FAIL).map(p => Object.assign({}, p, { d: p.due.slice(0, 7) + "-15", cd: p.d })).filter(p => p.d >= cut) : P.points.filter(p => p.d >= cut);
-        const LN = !DB ? P.line : (() => { const mk = d => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1, A = P.points.filter(p => p.due && p.v !== FAIL).map(p => [mk(p.due), p.p]); if (!A.length) return [];
+        const DB = basis === "d", WIN = P.win || 12, AVG = DB ? `납품 단가 중앙값 (${WIN}개월)` : P.avg, EL = P0().estLead ?? 6;
+        // 납기 미공표 계약은 당사 추정 납기 = 계약일 + 이 제품 최근 리드타임 중앙값 (2026-12-21 사용자 요청)
+        const addM = (d, n) => { const k = +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1 + n; return `${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, "0")}`; };
+        const DP = DB ? P.points.filter(p => p.v !== FAIL).map(p => Object.assign({}, p, { due: p.due ? p.due.slice(0, 7) : addM(p.d, EL), est: !p.due })) : [];
+        const pts = DB ? DP.map(p => Object.assign({}, p, { d: p.due + "-15", cd: p.d })).filter(p => p.d >= cut) : P.points.filter(p => p.d >= cut);
+        const LN = !DB ? P.line : (() => { const mk = d => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1, A = DP.map(p => [mk(p.due), p.p]); if (!A.length) return [];
           const k0 = Math.min(...A.map(a => a[0])), k1 = Math.max(...A.map(a => a[0])), out = [];
-          for (let k = k0; k <= k1; k++) { const w = A.filter(a => a[0] > k - 12 && a[0] <= k).map(a => a[1]).sort((x, y) => x - y);
+          for (let k = k0; k <= k1; k++) { const w = A.filter(a => a[0] > k - WIN && a[0] <= k).map(a => a[1]).sort((x, y) => x - y);
             const v = w.length >= 3 ? (w.length % 2 ? w[(w.length - 1) / 2] : (w[w.length / 2 - 1] + w[w.length / 2]) / 2) : null; out.push([`${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, "0")}`, v]); }
           return out; })();
         if (DB && !pts.length) { pe._chart.clear(); $("#ktPriceTitle").textContent = `${P0().title} ${unit}당 계약 단가 · 납기 기준`; $("#ktPriceNote").textContent = "SRM 에 이 제품의 납기 자료가 없어 납품 기준 단가를 그릴 수 없음."; return; }
@@ -903,7 +906,7 @@
           const h = gs.map(([g, qs]) => { const [k, d, pr] = g.split("|"), bid = k === FAIL || k === NT, sum = qs.reduce((s, q) => s + (q.amt || 0), 0), n = qs.reduce((s, q) => s + (q.q || 0), 0);
             const s = [...qs].sort((a, b) => (a.due || "9").localeCompare(b.due || "9")).slice(0, Math.max(left, 0)); rest += qs.length - s.length; left -= s.length; if (!s.length) return "";
             return `<div style="margin-bottom:6px"><b>${k}</b> · ${bid ? "공고일" : DB ? "납기" : "수주일"} ${DB ? d.slice(0, 7) : d}<br>${unit}당 <b>${fmt(+qs[0].p * WF, dc)}${WN}</b> · ${bid ? "총 추정금액" : "총 수주금액"} <b>${fmt(sum, 1)}억원</b> (${qn(n)})` +
-              `<table style="border-collapse:collapse;font-size:11px;line-height:1.45;margin-top:2px">` + s.map(q => `<tr><td style="padding:0 10px 0 0;white-space:normal;max-width:150px">${site(q.n)}</td><td style="padding:0 10px 0 0;text-align:right">${qn(q.q)}</td><td style="padding:0 10px 0 0;text-align:right">${fmt(q.amt, 1)}억</td><td>${DB ? "수주 " + q.cd : due(q) ? "납기 " + due(q) : ""}</td></tr>`).join("") + `</table></div>`; }).join("");
+              `<table style="border-collapse:collapse;font-size:11px;line-height:1.45;margin-top:2px">` + s.map(q => `<tr><td style="padding:0 10px 0 0;white-space:normal;max-width:150px">${site(q.n)}</td><td style="padding:0 10px 0 0;text-align:right">${qn(q.q)}</td><td style="padding:0 10px 0 0;text-align:right">${fmt(q.amt, 1)}억</td><td>${DB ? "수주 " + q.cd + (q.est ? " (납기 추정)" : "") : due(q) ? "납기 " + due(q) : ""}</td></tr>`).join("") + `</table></div>`; }).join("");
           return h + (rest ? `외 ${rest}건` : ""); };
         const tip = p => { const x = p.data[2]; if (!x) return `${String(p.data[0]).slice(0, 7)} ${AVG} <b>${fmt(p.data[1], dc)}${WN}</b>`;
           const L = near(x); return many(x, L.length ? L : [[x, p.seriesName]]); };
@@ -924,7 +927,8 @@
         pe._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: tip, confine: true }),
           legend: Object.assign(base().legend, { type: "scroll", right: 0, data: vendors.map(v => ({ name: v, itemStyle: { opacity: 1 } })).concat([...(pts.some(p => p.v === FAIL) ? [{ name: FAIL, icon: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z" }] : []), ...(nts.length ? [{ name: NT, icon: "emptyCircle" }] : []), AVG]) }),
           xAxis: axisT({ max: v => v.max + (v.max - v.min) * 0.03 }), yAxis: yVal(Object.assign({ name: `(${WN}/${unit})`, min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
-        $("#ktPriceNote").textContent = (DB ? "납품 기준: 공고 납기가 있는 계약만 납기 달에 표시. 선 = 납기 직전 12개월 계약 단가 중앙값 (3건 이상). " : "") + (P.note || "");
+        const ne = DB ? pts.filter(p => p.est).length : 0;
+        $("#ktPriceNote").textContent = (DB ? `납품 기준: 계약을 납기 달에 표시. 선 = 납기 직전 ${WIN}개월 계약 단가 중앙값 (3건 이상). ` + (ne ? `납기 미공표 계약 ${ne}건은 당사 추정치 사용 (` + (P0().estNone ? `SRM 에 이 제품 납기 자료가 없어 계약 ${EL}개월 뒤로 가정). ` : `계약일 + 이 제품 최근 리드타임 중앙값 ${EL}개월). `) : "") : "") + (P.note || "");
       };
       const drawShare = () => { if (!K || !se._chart) return; const S = SH(); if (!S) { se._chart.clear(); return; }
         const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => parseInt(y) >= y0 ? i : -1).filter(i => i >= 0);
