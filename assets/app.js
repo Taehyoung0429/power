@@ -865,7 +865,10 @@
     // 국내 전력기기 통계 (2026-11-17 사용자 요청, 2026-12-17 대분류·규격 두 단 메뉴와 제품 추가): 한전 SRM 계약 통합 엑셀 → assets/kr_tr.json (탭 열 때 읽음)
     //  가격 = 계약 1건 = 점 (업체별 색, 마우스 올리면 공고명·대수·MVA·금액), 선 = 평균 계약 단가 (직전 12개월). 유찰 공고 추정가는 회색 ×
     (() => { const pe = $("#ktPrice"), ae = $("#ktAmt"), se = $("#ktShare"), le = $("#ktLead"), qe = $("#ktPpi"); if (!pe) return;
-      let K = null, grp = "tr", sub = "345", spec = 0, rng = 0, busy = false;   // grp = 대분류, sub = 전압·규격, spec = 같은 전압 안의 세부 규격
+      let K = null, grp = "tr", sub = "345", spec = 0, rng = 0, busy = false, basis = "o", per = "y";   // basis = 발주(o)/납품(d) 기준, per = 연간(y)/분기(q) (2026-12-21 사용자 요청)
+      const SH = () => { const x = P0(); return (x.per && x.per[basis + per]) || x.share; };
+      const NOWP = (() => { const d = new Date(); return { y: String(d.getFullYear()), q: `${d.getFullYear()}.${Math.floor(d.getMonth() / 3) + 1}Q` }; })();
+      const lab = p => per === "q" ? p.slice(2) : p, fut = p => basis === "d" && p > NOWP[per];   // grp = 대분류, sub = 전압·규격, spec = 같은 전압 안의 세부 규격
       const G = () => K.menu.find(m => m.id === grp), P0 = () => K.data[grp + "." + sub] || {}, PR = () => (P0().price || [])[spec];
       const ORDER = ["HD현대일렉트릭", "효성중공업", "LS일렉트릭", "일진전기", "엘에스파워솔루션", "원광산전"];
       const VC = { "HD현대일렉트릭": "#0071e3", "효성중공업": "#ff9f0a", "LS일렉트릭": "#34c759", "일진전기": "#ff375f", "엘에스파워솔루션": "#30b0c7", "원광산전": "#bf5af2", "동우일렉트릭": "#5856d6", "동남": "#ffcc00", "기타": "#a2845e", "LS전선": "#ffcc00", "대한전선": "#5856d6", "제룡전기": "#8e6e53", "LS파워솔루션": "#30b0c7", "산일전기": "#bf5af2", "LG전자": "#a50034", "지투파워": "#64d2ff", "삼성SDI": "#1428a0", "솔라엣지테크놀로지스코리아": "#ffcc00", "LG화학": "#d6409f", "우진산전": "#7a9a01", "LG CNS": "#f5a3b5", "보성파워텍": "#30b0c7", "한양전기공업": "#bf5af2", "광명전기": "#30b0c7", "인텍전기전자": "#af52de", "선도전기": "#5856d6", "보은용사촌": "#7a9a01",
@@ -915,28 +918,28 @@
           xAxis: axisT({ max: v => v.max + (v.max - v.min) * 0.03 }), yAxis: yVal(Object.assign({ name: `(${WN}/${unit})`, min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true);
         $("#ktPriceNote").textContent = P.note || "";
       };
-      const drawShare = () => { if (!K || !se._chart) return; const S = P0().share; if (!S) { se._chart.clear(); return; }
-        const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0);
-        $("#ktShareTitle").textContent = `${P0().title} 시장 점유율`;
+      const drawShare = () => { if (!K || !se._chart) return; const S = SH(); if (!S) { se._chart.clear(); return; }
+        const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => parseInt(y) >= y0 ? i : -1).filter(i => i >= 0);
+        $("#ktShareTitle").textContent = `${P0().title} 시장 점유율` + (basis === "d" ? " (납품 기준)" : "");
         const yrs = idx.map(i => S.years[i]);
-        const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 28, data: idx.map(i => S.pct[i][k] || null),
+        const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 28, data: idx.map(i => S.pct[i][k] ? (fut(S.years[i]) ? { value: S.pct[i][k], itemStyle: { opacity: 0.45 } } : S.pct[i][k]) : null),
             itemStyle: { color: c === "기타" ? "#d2d2d7" : (VC[c] || PAL[k % PAL.length]) }, emphasis: { focus: "series" } }))
           .filter(sr => sr.data.some(v => v));
         se._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" },
-            formatter: ps => { const i = ps[0].dataIndex; return `<b>${yrs[i]}</b> · 합계 ${fmt(S.total[idx[i]], 1)}억원<br>` + ps.filter(p => p.value).map(p => `${p.marker}${p.seriesName} ${fmt(p.value, 1)}%`).join("<br>"); } }),
-          legend: Object.assign(base().legend, { type: "scroll", right: 0 }), xAxis: xCat(yrs), yAxis: yVal({ name: "(%)", min: 0, max: 100, interval: 25 }), series }), true); };
-      // 업체별 수주금액 (2026-12-16 사용자 요청): 연간 계약금액 누적 막대, 맨 위 = 합계
-      const drawAmt = () => { if (!K || !ae._chart) return; const S = P0().share; if (!S || !S.amt) { ae._chart.clear(); return; }
-        const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => +y >= y0 ? i : -1).filter(i => i >= 0), yrs = idx.map(i => S.years[i]);
-        $("#ktAmtTitle").textContent = `${P0().title} 업체별 수주금액`;
-        const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 44, data: idx.map(i => S.amt[i][k] || null),
+            formatter: ps => { const i = ps[0].dataIndex; return `<b>${yrs[i]}</b>${fut(yrs[i]) ? " (예정)" : ""} · 합계 ${fmt(S.total[idx[i]], 1)}억원<br>` + ps.filter(p => p.value).map(p => `${p.marker}${p.seriesName} ${fmt(p.value, 1)}%`).join("<br>"); } }),
+          legend: Object.assign(base().legend, { type: "scroll", right: 0 }), xAxis: xCat(yrs.map(lab)), yAxis: yVal({ name: "(%)", min: 0, max: 100, interval: 25 }), series }), true); };
+      // 업체별 수주금액 (2026-12-16 사용자 요청): 연간 계약금액 누적 막대, 맨 위 = 합계. 발주/납품 · 연간/분기 전환 (2026-12-21)
+      const drawAmt = () => { if (!K || !ae._chart) return; const S = SH(); if (!S || !S.amt) { ae._chart.clear(); return; }
+        const y0 = rng ? new Date().getFullYear() - rng + 1 : 2003, idx = S.years.map((y, i) => parseInt(y) >= y0 ? i : -1).filter(i => i >= 0), yrs = idx.map(i => S.years[i]);
+        $("#ktAmtTitle").textContent = `${P0().title} 업체별 ${basis === "d" ? "납품금액 (납기 기준)" : "수주금액"}`;
+        const series = S.companies.map((c, k) => ({ name: c, type: "bar", stack: "s", barMaxWidth: 44, data: idx.map(i => S.amt[i][k] ? (fut(S.years[i]) ? { value: S.amt[i][k], itemStyle: { opacity: 0.45 } } : S.amt[i][k]) : null),
             itemStyle: { color: c === "기타" ? "#d2d2d7" : (VC[c] || PAL[k % PAL.length]) }, emphasis: { focus: "series" } })).filter(sr => sr.data.some(v => v));
         const names = series.map(s => s.name), top = tightAxis(Math.max(...idx.map(i => S.total[i])) * 1.06);
         if (ae.clientWidth / yrs.length > 30) series.push({ name: "합계", type: "bar", stack: "s", silent: true, data: yrs.map(() => 0), itemStyle: { color: "transparent" }, tooltip: { show: false },
             label: { show: true, position: "top", color: "#1d1d1f", fontSize: 11, formatter: p => fmt(S.total[idx[p.dataIndex]], 0) } });
         ae._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" },
-            formatter: ps => { const i = idx[ps[0].dataIndex]; return `<b>${S.years[i]}</b> · 합계 ${fmt(S.total[i], 0)}억원<br>` + ps.filter(p => p.value).map(p => `${p.marker}${p.seriesName} <b>${fmt(p.value, 0)}억원</b> (${fmt(p.value / S.total[i] * 100, 1)}%)`).join("<br>"); } }),
-          legend: Object.assign(base().legend, { type: "scroll", right: 0, data: names }), xAxis: xCat(yrs), yAxis: yVal(Object.assign({ name: "(억원)", min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true); };
+            formatter: ps => { const i = idx[ps[0].dataIndex]; return `<b>${S.years[i]}</b>${fut(S.years[i]) ? " (예정)" : ""} · 합계 ${fmt(S.total[i], 0)}억원<br>` + ps.filter(p => p.value).map(p => `${p.marker}${p.seriesName} <b>${fmt(p.value, 0)}억원</b> (${fmt(p.value / S.total[i] * 100, 1)}%)`).join("<br>"); } }),
+          legend: Object.assign(base().legend, { type: "scroll", right: 0, data: names }), xAxis: xCat(yrs.map(lab)), yAxis: yVal(Object.assign({ name: "(억원)", min: 0 }, top ? { max: top.max, interval: top.st } : {})), series }), true); };
       const trimEnd = a => { let n = a.length; while (n && a[n - 1] == null) n--; return a.slice(0, n); };   // 끝의 빈 달을 빼야 끝 숫자 라벨 위치가 깨지지 않음
       const COLS = { k: "#1d1d1f", r: "#ff375f", b: "#0071e3" };
       const lines = (el, T, defs, unit, zero) => { const cut = cutYm(), s0 = Math.max(0, T.dates.findIndex(d => d >= cut));
@@ -961,6 +964,8 @@
         fetch("assets/kr_tr.json?v=" + Date.now().toString().slice(0, -5)).then(r => r.json()).then(j => { K = j; spec = P0().spec || 0; drawSub(); drawAll(); })
           .catch(() => { pe.innerHTML = '<p class="note" style="padding:40px 0;text-align:center">데이터를 읽지 못했습니다</p>'; }); };
       lazy(pe, () => { load(); drawPrice(); }); lazy(ae, () => { load(); drawAmt(); }); lazy(se, () => drawShare()); lazy(le, () => drawLead()); lazy(qe, () => drawPpi());
+      seg($("#ktBasis"), v => { basis = v; $("#ktBasisNote").style.display = v === "d" ? "" : "none"; drawAmt(); drawShare(); });
+      seg($("#ktPer"), v => { per = v; drawAmt(); drawShare(); });
       seg($("#ktGrp"), v => { if (!K) return; grp = v; sub = G().def; spec = P0().spec || 0; drawSub(); drawAll(); });
       $("#ktSpec").addEventListener("change", e => { spec = +e.target.value; drawPrice(); });
       })();
