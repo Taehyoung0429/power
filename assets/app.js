@@ -921,7 +921,7 @@
             symbol: "path://M2,0L5,3L8,0L10,2L7,5L10,8L8,10L5,7L2,10L0,8L3,5L0,2Z", itemStyle: { color: "#8e8e93" }, emphasis: { focus: "series" } },
             { name: NT, type: "scatter", symbolSize: 6.5, data: nts.map(p => [p.d, p.p * WF, p]),   // 진행 중 공고 = 빈 동그라미 (사용자 지정 2026-11-20)
               symbol: "emptyCircle", itemStyle: { color: "#1d1d1f", borderWidth: 1.5 }, emphasis: { focus: "series" } },
-            { name: AVG, type: "line", showSymbol: false, smooth: 0.15, z: 10, data: LN.filter(r => r[0] >= cut).map(r => [r[0] + "-15", r[1] == null ? null : r[1] * WF]),
+            { name: AVG, type: "line", showSymbol: false, smooth: 0.15, z: 10, connectNulls: DB, data: LN.filter(r => r[0] >= cut).map(r => [r[0] + "-15", r[1] == null ? null : r[1] * WF]),
               lineStyle: { width: 2.5, color: "#1d1d1f" }, itemStyle: { color: "#1d1d1f" } }]);
         const top = tightAxis(Math.max(...pts.map(p => p.p), ...nts.map(p => p.p), ...LN.filter(r => r[0] >= cut && r[1] != null).map(r => r[1])) * WF * 1.03);
         pe._chart.setOption(base({ tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: tip, confine: true }),
